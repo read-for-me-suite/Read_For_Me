@@ -25,7 +25,7 @@
 #
 # Projet  : Read_For_Me - My Human Kit / IMT Atlantique
 # Licence : GPL-3.0
-# __version__ = "2026.4.1"
+# __version__ = "2026.4.3"
 # __date__    = "2026-11-30"
 # =============================================================================
 
@@ -36,8 +36,22 @@ Documentation=https://github.com/read-for-me-suite/Read_For_Me
 # Le son passe par PipeWire : démarrer après lui. À l'arrêt, systemd arrête
 # les services dans l'ordre inverse : l'application s'arrête donc AVANT
 # PipeWire, ce qui laisse le temps d'entendre l'annonce d'arrêt.
-Wants=pipewire.service wireplumber.service
-After=pipewire.service wireplumber.service pipewire-pulse.service
+#
+# Les SOCKETS de PipeWire (pipewire.socket, pipewire-pulse.socket) doivent
+# aussi être listés : chaque annonce lance un nouveau lecteur (mplayer) qui
+# se connecte à PipeWire par ce socket. Sans cet ordre, à l'extinction,
+# systemd ferme les sockets en parallèle, dès le début de l'arrêt : le
+# lecteur de l'annonce d'arrêt ne peut plus se connecter et reste muet
+# (constaté le 30/11/2026, version 2026.4.1).
+#
+# Le bus D-Bus de l'utilisateur (dbus.service, dbus.socket) et le
+# filter-chain de PipeWire doivent aussi s'arrêter APRÈS l'application :
+# WirePlumber se sert de D-Bus pour réserver la carte son. Le journal du
+# 30/11/2026 montre qu'à l'arrêt de la session, D-Bus et filter-chain
+# s'arrêtaient en parallèle de l'application, pendant l'annonce d'arrêt,
+# qui restait alors muette (version 2026.4.2).
+Wants=pipewire.socket pipewire.service wireplumber.service
+After=dbus.socket dbus.service pipewire.socket pipewire-pulse.socket pipewire.service wireplumber.service pipewire-pulse.service filter-chain.service
 
 [Service]
 Type=simple
