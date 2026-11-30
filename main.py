@@ -48,6 +48,10 @@ composants concernés. Ne pas passer de hardware directement aux modes
 sauf si indispensable (caméra, capteur propre au mode).
 """
 
+__version__ = "2026.4.1"
+__date__ = "2026-11-30"
+
+import signal
 from signal import pause
 
 from config.config_loader import get_app_config
@@ -56,6 +60,71 @@ from core.mode_manager import ModeManager
 from core.mode_registry import MODE_REGISTRY
 from hardware.platform.rotary_selector import RotarySelector
 from hardware.platform.keypad_4x4 import Keypad4x4, KeypadPins
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Arrêt propre : Ctrl+C (SIGINT) et arrêt par systemd / extinction (SIGTERM)
+# ─────────────────────────────────────────────────────────────────────────────
+
+#: Message annoncé à l'arrêt de l'application (voix Piper, comme les
+#: autres annonces : même voix et même réglage de volume).
+SHUTDOWN_MESSAGE = "Arrêt de la machine à lire."
+
+
+class _StopRequested(Exception):
+    """Levée par le gestionnaire de SIGTERM pour sortir de pause()."""
+
+
+def _on_sigterm(signum, frame) -> None:
+    """
+    Gestionnaire du signal SIGTERM.
+
+    systemd envoie SIGTERM pour arrêter le service (arrêt manuel ou
+    extinction du Pi). Par défaut, Python s'arrête alors immédiatement,
+    sans exécuter les blocs ``finally`` : ni nettoyage, ni annonce.
+    Lever une exception permet de sortir de ``pause()`` et de passer
+    par le même chemin d'arrêt que Ctrl+C.
+
+    Parameters
+    ----------
+    signum : int
+        Numéro du signal reçu (SIGTERM).
+    frame : frame or None
+        Pile d'exécution au moment du signal (non utilisée).
+
+    Raises
+    ------
+    _StopRequested
+        Toujours, pour déclencher l'arrêt propre.
+    """
+    raise _StopRequested()
+
+
+def _announce_shutdown(speaker: Speaker) -> None:
+    """
+    Annonce vocalement l'arrêt de l'application.
+
+    Les annonces en cours sont interrompues pour que le message d'arrêt
+    soit entendu immédiatement. L'appel est bloquant : la fonction ne
+    rend la main qu'une fois le message terminé, avant la fermeture
+    du Speaker.
+
+    Notes
+    -----
+    Le fichier ``sounds/shutdown.wav`` n'est pas utilisé : il contient
+    déjà un message vocal enregistré (autre voix, autre volume), ce qui
+    faisait entendre deux annonces d'arrêt successives.
+
+    Parameters
+    ----------
+    speaker : Speaker
+        Synthèse vocale de l'application.
+    """
+    try:
+        speaker.stop_all_audio()
+        speaker.say(SHUTDOWN_MESSAGE, blocking=True)
+    except Exception as e:
+        print(f"[MAIN] Erreur annonce d'arrêt: {e}")
 
 
 def _build_modes(config: dict, speaker: Speaker):
@@ -135,6 +204,9 @@ def main() -> None:
     7. pause()       : boucle principale (bloque le thread principal).
     """
 
+    # Arrêt par systemd / extinction : même chemin que Ctrl+C
+    signal.signal(signal.SIGTERM, _on_sigterm)
+
     config = get_app_config()
     speaker = None
     keypad = None
@@ -205,7 +277,16 @@ def main() -> None:
 
         # ── 7. Boucle principale ──────────────────────────────────────────
         pause()
+    except KeyboardInterrupt:
+        # Ctrl+C dans le terminal : arrêt normal, sans trace d'erreur
+        print("\n[MAIN] Arrêt demandé (Ctrl+C).")
+    except _StopRequested:
+        # SIGTERM (systemctl stop, extinction du Pi) : arrêt normal
+        print("[MAIN] Arrêt demandé (SIGTERM).")
     finally:
+        # Annonce d'arrêt, avant de couper le clavier et la synthèse
+        if speaker is not None:
+            _announce_shutdown(speaker)
         if keypad is not None:
             try:
                 keypad.stop()
