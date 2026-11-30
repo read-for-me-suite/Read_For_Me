@@ -1,0 +1,64 @@
+# =============================================================================
+# readforme.service
+# =============================================================================
+# Description :
+#   Service systemd UTILISATEUR (utilisateur "pi") qui lance la machine à
+#   lire Read_For_Me au démarrage du Raspberry Pi 5 et l'arrête proprement
+#   (annonce vocale d'arrêt) lors d'un arrêt manuel ou de l'extinction.
+#
+#   Service utilisateur (et non système) : le son passe par PipeWire, qui
+#   tourne dans la session de l'utilisateur "pi". Un service système (root)
+#   n'y aurait pas accès.
+#
+# Installation (une fois, en tant que pi, sans sudo) :
+#   systemctl --user link /home/pi/Read_For_Me_2026.4/systemd/readforme.service
+#   systemctl --user daemon-reload
+#   systemctl --user start readforme.service      # test immédiat
+#   systemctl --user enable readforme.service     # lancement au démarrage
+#   sudo loginctl enable-linger pi                # session pi démarrée au boot,
+#                                                 # même sans bureau
+#
+# Commandes utiles :
+#   systemctl --user status readforme.service
+#   systemctl --user stop readforme.service       # avant tout lancement manuel
+#   journalctl --user -u readforme.service -n 50  # journal de l'application
+#
+# Projet  : Read_For_Me - My Human Kit / IMT Atlantique
+# Licence : GPL-3.0
+# __version__ = "2026.4.1"
+# __date__    = "2026-11-30"
+# =============================================================================
+
+[Unit]
+Description=Read_For_Me - machine à lire multifonction
+Documentation=https://github.com/read-for-me-suite/Read_For_Me
+
+# Le son passe par PipeWire : démarrer après lui. À l'arrêt, systemd arrête
+# les services dans l'ordre inverse : l'application s'arrête donc AVANT
+# PipeWire, ce qui laisse le temps d'entendre l'annonce d'arrêt.
+Wants=pipewire.service wireplumber.service
+After=pipewire.service wireplumber.service pipewire-pulse.service
+
+[Service]
+Type=simple
+
+# Dossier du projet (chemins relatifs : config/, sounds/, models/)
+WorkingDirectory=/home/pi/Read_For_Me_2026.4
+
+# Python du venv du projet ; -u : affichage immédiat dans le journal
+ExecStart=/home/pi/Read_For_Me_2026.4/venv/bin/python -u main.py
+
+# Redémarrage automatique en cas de plantage (pas après un arrêt normal)
+Restart=on-failure
+RestartSec=5
+
+# Arrêt : SIGTERM envoyé au seul processus principal (KillMode=mixed), qui
+# annonce l'arrêt puis se termine. Les autres processus (lecteur audio)
+# ne sont tués qu'après ce délai s'ils sont encore présents.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=20
+
+[Install]
+# Démarré avec la session de l'utilisateur pi (au boot si "linger" actif)
+WantedBy=default.target
