@@ -4,13 +4,6 @@ core package
 Submodules
 ----------
 
-core.config\_loader module
---------------------------
-
-.. automodule:: core.config_loader
-   :members:
-   :show-inheritance:
-   :undoc-members:
 
 core.mode\_base module
 ----------------------

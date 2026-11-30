@@ -12,3 +12,7 @@ docs_sphinx/build/
 # Projet PlatformIO : dossiers de compilation
 .pio/
 .vscode/
+# Documentation générée : PDF non conservé (accessibilité), fichiers internes Sphinx
+docs/generated/pdf/
+.doctrees/
+.buildinfo
