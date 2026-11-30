@@ -1,3 +1,14 @@
 __pycache__/
 
 hardware/savemulti
+*.py[cod]
+.DS_Store
+Thumbs.db
+venv/
+.venv/
+*.log
+# Documentation Sphinx générée (se reconstruit avec 'make html')
+docs_sphinx/build/
+# Projet PlatformIO : dossiers de compilation
+.pio/
+.vscode/
