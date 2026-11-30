@@ -1,0 +1,2 @@
+crontab -e
+@reboot /home/pi/Walid/ReadForMe-version2/Activate_wifi_hotspot/PI_5_Wifi_Hot_Spot_configuration.sh setup
