@@ -49,8 +49,18 @@
 #
 # Projet : My Human Kit - IMT 2025
 # =============================================================================
-# __version__ = "2.0"
-# __date__    = "2026-04-27"
+# __version__ = "2.1"
+# __date__    = "2026-11-30"
+# Modifications v2.1 :
+#   - NetworkManager : wlan0 déclaré non géré de façon PERMANENTE via
+#     /etc/NetworkManager/conf.d/99-wlan0-hotspot.conf. La commande
+#     "nmcli device set wlan0 managed no" seule était perdue à chaque
+#     redémarrage : NetworkManager reprenait wlan0 une seconde après le
+#     démarrage de hostapd et le point d'accès tombait (constaté dans les
+#     journaux du 04/06/2026 et du 26/11/2026). Correction validée le
+#     30/11/2026 : point d'accès actif et ESP32 connecté après redémarrage.
+# Modifications 2026-06-04 :
+#   - Ajout de enable_services (activation des services au démarrage)
 # Modifications v2.0 :
 #   - Ajout du mode "sysinfo" (informations système détaillées)
 #   - Ajout vérification version OS (Bullseye vs Bookworm)
@@ -392,8 +402,15 @@ disable_conflicting_services() {
     # Si NetworkManager est présent (Bookworm), lui demander explicitement
     # de ne pas gérer wlan0 (sinon il entre en conflit avec hostapd)
     if command -v nmcli >/dev/null 2>&1; then
+        # Effet immédiat (perdu au redémarrage)
         nmcli device set "$WIFI_IFACE" managed no 2>/dev/null || true
-        ok "NetworkManager : ${WIFI_IFACE} marqué comme non géré."
+        # Effet permanent (v2.1) : fichier lu par NetworkManager à chaque
+        # démarrage. Sans lui, NetworkManager reprend wlan0 au boot et le
+        # point d'accès tombe une seconde après son activation.
+        mkdir -p /etc/NetworkManager/conf.d
+        printf '[keyfile]\nunmanaged-devices=interface-name:%s\n' "$WIFI_IFACE" \
+            > /etc/NetworkManager/conf.d/99-wlan0-hotspot.conf
+        ok "NetworkManager : ${WIFI_IFACE} marqué comme non géré (immédiat et permanent)."
     else
         info "nmcli absent : étape NetworkManager ignorée (normal sur Bullseye)."
     fi
@@ -417,7 +434,7 @@ write_hostapd_config() {
     # maximale avec l'ESP32 WROOM-32D (qui supporte b/g/n mais se comporte
     # parfois mieux en 802.11g sur certains firmwares)
     cat > "$HOSTAPD_CONF" <<EOF
-# Généré automatiquement par PI_5_Wifi_Hot_Spot_configuration.sh v2.0
+# Généré automatiquement par PI_5_Wifi_Hot_Spot_configuration.sh v2.1
 # Ne pas modifier manuellement - relancer le script setup pour régénérer
 
 country_code=${COUNTRY_CODE}
@@ -448,7 +465,7 @@ EOF
 
     # --- Fichier de pointage vers la configuration ---
     cat > "$HOSTAPD_DEFAULT" <<EOF
-# Généré par PI_5_Wifi_Hot_Spot_configuration.sh v2.0
+# Généré par PI_5_Wifi_Hot_Spot_configuration.sh v2.1
 DAEMON_CONF="${HOSTAPD_CONF}"
 EOF
 
@@ -467,7 +484,7 @@ write_dnsmasq_config() {
     backup_file "$DNSMASQ_CONF"
 
     cat > "$DNSMASQ_CONF" <<EOF
-# Généré automatiquement par PI_5_Wifi_Hot_Spot_configuration.sh v2.0
+# Généré automatiquement par PI_5_Wifi_Hot_Spot_configuration.sh v2.1
 # Ne pas modifier manuellement - relancer le script setup pour régénérer
 
 # DNS désactivé (port=0) : ce réseau est autonome, pas d'accès Internet
@@ -513,7 +530,7 @@ write_dhcpcd_config() {
 
 ${DHCPCD_BEGIN_MARKER}
 # Configuration IP statique de wlan0 pour le hotspot Pi 5
-# Généré par PI_5_Wifi_Hot_Spot_configuration.sh v2.0
+# Généré par PI_5_Wifi_Hot_Spot_configuration.sh v2.1
 interface ${WIFI_IFACE}
 static ip_address=${AP_CIDR}
 nohook wpa_supplicant
@@ -829,7 +846,7 @@ check_hotspot() {
 # CONFIGURATION COMPLÈTE DU HOTSPOT (mode setup)
 # =============================================================================
 setup_hotspot() {
-    section "CONFIGURATION DU HOTSPOT WIFI DU PI 5 (v2.0)"
+    section "CONFIGURATION DU HOTSPOT WIFI DU PI 5 (v2.1)"
 
     check_os_version     # Avertissement si Bookworm
     install_packages     # hostapd, dnsmasq, dhcpcd5, iw, avahi-daemon
