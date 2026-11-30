@@ -11,7 +11,7 @@ voice_model = "fr_FR-siwis-medium"
 voice_model_dir = "models/piper"
 
 # Volume global au démarrage (entier 0..100).
-default_volume = 75
+default_volume = 60
 # Vitesse globale au démarrage (float 0.5..2.0).
 default_speed = 1.0
 
@@ -19,7 +19,7 @@ default_speed = 1.0
 min_volume = 0
 max_volume = 100
 min_speed = 0.5
-max_speed = 2.0
+max_speed = 1.8
 
 # Incrément volume global appliqué par pression keypad.
 volume_step = 4
@@ -212,4 +212,4 @@ request_timeout = 3.0
 [modes]
 # Modes actifs et ordre de rotation.
 # Clés valides: datetime, dummy, multimeter, reading_machine, caliper, thermometer.
-enabled = ["datetime", "dummy", "multimeter", "reading_machine", "caliper", "thermometer"]
+enabled = ["datetime", "dummy", "multimeter", "caliper", "thermometer"]
