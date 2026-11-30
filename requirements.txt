@@ -1,17 +1,33 @@
-bleak==2.0.0
-certifi==2026.1.4
-charset-normalizer==3.4.4
-colorzero==2.0
-dbus-fast==3.1.2
-gpiozero==2.0.1
-idna==3.11
-lgpio==0.2.2.0
-packaging==26.0
-pillow==12.1.0
-pyrf24==0.6.0
-pytesseract==0.3.13
-pyttsx3==2.99
-requests==2.32.5
-typing_extensions==4.15.0
-urllib3==2.6.3
-tomli
+# =============================================================================
+# requirements.txt - Dépendances Python de la machine à lire Read_For_Me
+# =============================================================================
+# Cible   : Raspberry Pi 5, Raspberry Pi OS Bookworm, Python 3.11
+# Usage   : python3 -m venv --system-site-packages venv
+#           source venv/bin/activate
+#           pip install -r requirements.txt
+# Versions: relevées dans l'environnement fonctionnel du Pi (2026-11-30)
+#
+# Paquets système à installer séparément avec apt :
+#   tesseract-ocr tesseract-ocr-fra rpicam-apps mplayer alsa-utils
+#   avahi-daemon python3-lgpio python3-venv python3-dev cmake
+# Les dépendances indirectes (onnxruntime, numpy, certifi, urllib3,
+# colorzero, dbus-fast...) sont installées automatiquement par pip.
+# =============================================================================
+
+# --- Matériel : GPIO (sélecteur rotatif, clavier 4x4) ---
+gpiozero==2.0.1          # Gestion haut niveau des GPIO
+lgpio==0.2.2.0           # Backend GPIO requis sur Raspberry Pi 5
+
+# --- Multimètre OWON (Bluetooth Low Energy) ---
+bleak==2.0.0             # Client BLE asynchrone
+
+# --- Thermomètre ESP32 (HTTP sur le point d'accès Wi-Fi du Pi) ---
+requests==2.32.5         # Requêtes HTTP vers http://thermo.local/api
+
+# --- Pied à coulisse (radio nRF24L01 sur bus SPI) ---
+pyrf24==0.6.0            # Pilote du module nRF24L01
+
+# --- Machine à lire (OCR + synthèse vocale) ---
+pytesseract==0.3.13      # Interface Python vers le moteur OCR Tesseract
+pillow==12.1.0           # Traitement des images capturées
+piper-tts==1.3.0         # Synthèse vocale hors ligne (API synthesize_wav)
