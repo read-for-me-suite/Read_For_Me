@@ -11,7 +11,7 @@ voice_model = "fr_FR-siwis-medium"
 voice_model_dir = "models/piper"
 
 # Volume global au démarrage (entier 0..100).
-default_volume = 60
+default_volume = 50
 # Vitesse globale au démarrage (float 0.5..2.0).
 default_speed = 1.0
 
