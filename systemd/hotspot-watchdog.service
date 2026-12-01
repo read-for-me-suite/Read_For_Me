@@ -1,0 +1,40 @@
+# =============================================================================
+# Module      : hotspot-watchdog.service
+# Description : Service systemd (système, root) qui lance
+#               Activate_wifi_hotspot/hotspot_station_watchdog.sh.
+#               Ce script supprime automatiquement les associations
+#               « fantômes » du hotspot Wi-Fi du Pi 5 (appareil redémarré
+#               sans déconnexion propre, par exemple l'ESP32 du thermomètre),
+#               qui empêchent sinon toute reconnexion. Explications
+#               détaillées dans l'en-tête du script.
+#
+# Projet      : Read For Me - machine à lire multifonction open source
+# __version__ = "2026.4.1"
+# __date__    = "2026-12-01"
+#
+# Installation (lien vers ce fichier du dépôt, activation et démarrage) :
+#   sudo systemctl enable --now /home/pi/Read_For_Me_2026.4/systemd/hotspot-watchdog.service
+# Journal :
+#   sudo journalctl -u hotspot-watchdog -f
+# Désinstallation (retour arrière complet) :
+#   sudo systemctl disable --now hotspot-watchdog.service
+#
+# Indépendant de hostapd, dnsmasq et du script de configuration du hotspot :
+# il ne modifie aucun de leurs fichiers.
+# =============================================================================
+
+[Unit]
+Description=Read For Me - suppression des associations fantomes du hotspot Wi-Fi
+# Démarre après le point d'accès et le serveur DHCP (baux dnsmasq)
+After=hostapd.service dnsmasq.service
+Wants=hostapd.service
+
+[Service]
+Type=simple
+ExecStart=/home/pi/Read_For_Me_2026.4/Activate_wifi_hotspot/hotspot_station_watchdog.sh
+# Relance automatique en cas d'arrêt anormal
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
